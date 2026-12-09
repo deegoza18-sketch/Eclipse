@@ -63,8 +63,8 @@ def parse_duration(text: str) -> int | None:
         if unit.startswith("д"): return val * 86400
         if unit.startswith("ч"): return val * 3600
         if unit.startswith("м"): return val * 60
-    return 604800
-  async def punish_user(message: Message, action: str, reason: str, delete_msg: bool = True, duration_sec: int | None = 604800, target_user=None):
+    return 604800 
+    async def punish_user(message: Message, action: str, reason: str, delete_msg: bool = True, duration_sec: int | None = 604800, target_user=None):
     user = target_user or message.from_user
     if not user:
         return
