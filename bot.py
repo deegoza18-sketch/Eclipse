@@ -236,7 +236,7 @@ async def check_image_with_ai(file_id: str) -> str:
         return "OK"
     except Exception:
         return "OK"
-      async def process_wolf_request(message: Message, text: str, settings: dict):
+async def process_wolf_request(message: Message, text: str, settings: dict):
     t_low = text.lower()
     m_weather = re.search(r"погода\s+([а-яА-ЯёЁa-zA-Z\-\s]+)", t_low)
     if m_weather:
