@@ -1,3 +1,4 @@
+import json
 import aiosqlite
 import time
 import random
@@ -271,3 +272,53 @@ async def get_custom_rp(chat_id: int, cmd: str) -> str | None:
         cur = await db.execute("SELECT action_text FROM custom_rp WHERE chat_id = ? AND cmd = ?", (chat_id, cmd.lower()))
         row = await cur.fetchone()
         return row[0] if row else None
+async def add_child(parent_id: int, child_id: int, chat_id: int, child_type: str, child_name: str) -> bool:
+    """Усыновление/удочерение ребёнка. Максимум 10 детей."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        
+        # Получаем данные родителя
+        cur = await db.execute("SELECT children FROM users WHERE user_id = ? AND chat_id = ?", (parent_id, chat_id))
+        row = await cur.fetchone()
+        if not row:
+            return False
+            
+        # Парсим текущий список детей
+        children_list = json.loads(row["children"] or "[]")
+        
+        # Проверяем лимит (максимум 10)
+        if len(children_list) >= 10:
+            return False
+            
+        # Проверяем, нет ли уже такого ребёнка
+        for c in children_list:
+            if c.get("id") == child_id:
+                return False
+                
+        # Добавляем нового ребёнка
+        children_list.append({
+            "id": child_id,
+            "child_name": child_name,
+            "child_type": child_type
+        })
+        
+        # Сохраняем обратно в базу
+        await db.execute(
+            "UPDATE users SET children = ? WHERE user_id = ? AND chat_id = ?", 
+            (json.dumps(children_list, ensure_ascii=False), parent_id, chat_id)
+        )
+        await db.commit()
+        return True
+
+async def get_children(parent_id: int, chat_id: int) -> list[dict]:
+    """Получение списка детей пользователя."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute("SELECT children FROM users WHERE user_id = ? AND chat_id = ?", (parent_id, chat_id))
+        row = await cur.fetchone()
+        if not row:
+            return []
+        try:
+            return json.loads(row["children"] or "[]")
+        except Exception:
+            return []
