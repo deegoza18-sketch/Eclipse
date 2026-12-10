@@ -37,69 +37,29 @@ def calculate_kick_chance(user: dict, warns_count: int, max_warns: int) -> int:
     if user.get("msg_week", 0) < 3:
         chance += 10
     return max(1, min(99, chance))
-
 async def generate_profile_card(user: dict, partner_name: str, spouse_name: str, warns_count: int, max_warns: int) -> io.BytesIO:
     await ensure_font()
-    img = Image.new("RGB", (820, 520), color=(24, 20, 37))
+    img = Image.new("RGB", (820, 420), color=(255, 255, 255))
     draw = ImageDraw.Draw(img)
-
-    draw.rectangle([15, 15, 805, 505], outline=(147, 112, 219), width=4)
-    draw.rectangle([15, 15, 805, 95], fill=(45, 35, 75))
-
-    f_title = get_font(26)
-    f_text = get_font(18)
-
-    display_name = user.get("nickname") or user.get("first_name") or "Участник"
-    user_emoji = user.get("emoji") or "🐾"
-    draw.text((35, 35), f"{user_emoji} Профиль: {display_name}", fill=(255, 255, 255), font=f_title)
-
-    days_in_chat = max(1, int((time.time() - user.get("join_date", time.time())) // 86400))
-    kick_chance = calculate_kick_chance(user, warns_count, max_warns)
-    max_w_str = "∞" if max_warns == 0 else str(max_warns)
-    call_status = "Включён" if user.get("in_call", 1) else "Отключён (/анрег)"
-
-    awards = json.loads(user.get("awards") or "[]")
-    children = json.loads(user.get("children") or "[]")
-
-    left_col = [
-        f"📅 В чате: {days_in_chat} дн.",
-        f"💬 Сообщений за день: {user.get('msg_day', 0)}",
-        f"📆 За неделю: {user.get('msg_week', 0)}",
-        f"🗓 За месяц: {user.get('msg_month', 0)}",
-        f"📊 За год: {user.get('msg_year', 0)}",
-        f"⚠️ Варны: {warns_count} / {max_w_str}",
-        f"🎯 Шанс на вылет: {kick_chance}%"
-    ]
-
-    right_col = [
-        f"🎭 Смайлик: {user_emoji} | Созыв: {call_status}",
-        f"💕 Пара: {partner_name or 'Нет'}",
-        f"💍 Брак: {spouse_name or 'Нет'}",
-        f"💔 Разводов: {user.get('divorces', 0)}",
-        f"👶 Дети: {', '.join(children) if children else 'Нет'}",
-        f"🏆 Награды ({len(awards)}):",
-        f"   {', '.join(awards[-3:]) if awards else 'Пока нет наград'}"
-    ]
-
-    y = 115
-    for line in left_col:
-        draw.text((35, y), line, fill=(230, 230, 250), font=f_text)
-        y += 45
-
-    y = 115
-    for line in right_col:
-        draw.text((405, y), line, fill=(255, 228, 225), font=f_text)
-        y += 45
-
-    draw.rectangle([35, 460, 785, 480], fill=(50, 45, 70))
-    bar_w = int(750 * (kick_chance / 100))
-    bar_color = (80, 200, 120) if kick_chance < 40 else (255, 180, 50) if kick_chance < 75 else (235, 65, 65)
-    draw.rectangle([35, 460, 35 + bar_w, 480], fill=bar_color)
-
+    f_title = get_font(18)
+    f_axis = get_font(13)
+    draw.text((280, 18), "Статистика активности за 365 дней", fill=(90, 90, 90), font=f_title)
+    msg_today = max(1, user.get("msg_day", 1))
+    top_val = max(5, msg_today + 2)
+    for i in range(6):
+        y = 65 + i * 52
+        draw.line([(50, y), (760, y)], fill=(235, 235, 235), width=1)
+        val = int(top_val - (top_val / 5) * i)
+        draw.text((772, y - 8), str(val), fill=(130, 130, 130), font=f_axis)
+    bar_h = max(18, min(260, int((msg_today / top_val) * 260)))
+    draw.rectangle([340, 325 - bar_h, 470, 325], fill=(124, 158, 69))
+    draw.text((385, 336), time.strftime("%d.%m"), fill=(100, 100, 100), font=f_axis)
+    draw.text((388, 353), time.strftime("%Y"), fill=(100, 100, 100), font=f_axis)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     buf.seek(0)
     return buf
+
 def parse_views(views_str: str) -> int:
     if not views_str:
         return 0
