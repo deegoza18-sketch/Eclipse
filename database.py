@@ -137,8 +137,7 @@ async def get_chat_settings(chat_id: int) -> dict:
         cur = await db.execute("SELECT * FROM chat_settings WHERE chat_id = ?", (chat_id,))
         row = await cur.fetchone()
         if not row:
-            await db.execute("INSERT INTO chat_settings (chat_id) VALUES (?)", (chat_id,))
-            await db.execute("INSERT INTO chat_settings (chat_id) VALUES (?)", (chat_id,))
+            await db.execute("INSERT OR IGNORE INTO chat_settings (chat_id) VALUES (?)", (chat_id,))
             await db.commit()
             return {"chat_id": chat_id, "lang": "ru", "max_warns": 3, "allow_ai_reply": 1, "allow_img_gen": 1}
         return dict(row)
