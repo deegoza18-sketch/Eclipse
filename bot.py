@@ -327,7 +327,9 @@ async def handle_text(message: Message):
     if any(w in t_low for w in WARN_WORDS):
         await punish_user(message, "WARN", "запрещенную рекламу")
         return
-
+    if t_low in ("/start", "/eclipse", f"/start@{bot_info.username.lower()}", f"/eclipse@{bot_info.username.lower()}"):
+        await message.reply("🐺 <i>*Радостно виляет хвостом и кружится на месте*</i>\nГав! Я Эклипс, хранительница этой пещеры! Слежу за порядком, знаю более 100 RP-команд, зову стаю по <code>/калл</code>, показываю профиль по <code>Кто я?</code> и ни одного твистеда сюда не пропущу!", parse_mode="HTML")
+        return
     if content == f"@{bot_info.username}":
         await message.reply("⚙️ <b>Настройки волчицы Эклипс:</b>", reply_markup=build_settings_kb(settings), parse_mode="HTML")
         return
