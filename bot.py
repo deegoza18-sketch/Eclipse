@@ -431,19 +431,7 @@ async def handle_text(message: Message):
         await punish_user(message, "WARN", "нарушение правил пещеры", delete_msg=False, duration_sec=dur, target_user=DummyUser())
         return
 
-        if t_low.startswith(("/flirt", f"/flirt@{bot_info.username.lower()}")):
-        if message.chat.type != "private":
-            member = await bot.get_chat_member(chat_id, user.id)
-            if member.status not in ("administrator", "creator"):
-                await message.reply("🐺 Рык! Включать флирт-RP могут только администраторы чата!")
-                return
-        f_data = json.load(open("flirt_cfg.json")) if os.path.exists("flirt_cfg.json") else {}
-        new_val = not f_data.get(str(chat_id), False)
-        f_data[str(chat_id)] = new_val
-        json.dump(f_data, open("flirt_cfg.json", "w"))
-        status = "включены 💖" if new_val else "выключены 🔒"
-        await message.reply(f"🐺 Флирт-RP команды в этом чате теперь <b>{status}</b>!", parse_mode="HTML")
-        return
+
 
     if content.startswith("/"):
         cmd = t_low[1:].split()[0]
