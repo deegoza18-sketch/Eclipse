@@ -120,6 +120,75 @@ def get_contextual_wish(query: str) -> str:
 
 async def search_youtube_top(query: str) -> str:
     try:
+        yt_host = "https://youtube.com"
+        search_url = f"{yt_host}/results?search_query={urllib.parse.quote(query)}&sp=CAMSAhAB"
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        async with aiohttp.ClientSession() as session:
+            async with session.get(search_url, headers=headers, timeout=12) as resp:
+                html = await resp.text()
+        video_ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+        titles = re.findall(r'"title":\{"runs":\[\{"text":"([^"]+)"\}\]', html)
+        if not video_ids:
+            return "🐺 Прости, я обнюхала весь YouTube, но ничего подходящего не нашла!"
+        vid = video_ids[0]
+        title = titles[0] if titles else query
+        wish = get_contextual_wish(query)
+        video_link = f"{yt_host}/watch?v={vid}"
+        return f"🐺 Нашла для тебя топ-видео: <b>{title}</b>\n🔗 {video_link}\n\n<i>{wish}</i>"
+    except Exception:
+        return "🐺 Упс, лапки запутались при поиске на YouTube. Попробуй чуть позже!"
+
+async def get_weekly_weather(city: str) -> str:
+    try:
+        async with aiohttp.ClientSession() as session:
+            geo_base = "https://open-meteo.com"
+            geo_url = f"{geo_base}/v1/search?name={urllib.parse.quote(city)}&count=1&language=ru&format=json"
+            async with session.get(geo_url, timeout=10) as r:
+                geo = await r.json()
+            if not geo.get("results"):
+                return f"🐺 Не смогла найти город <b>{city}</b> на карте пещеры!"
+            loc = geo["results"][0]
+            lat, lon, name = loc["latitude"], loc["longitude"], loc["name"]
+
+            w_base = "https://open-meteo.com"
+            w_url = (
+                f"{w_base}/v1/forecast?latitude={lat}&longitude={lon}"
+                f"&hourly=temperature_2m,precipitation_probability&timezone=auto&forecast_days=7"
+            )
+            async with session.get(w_url, timeout=10) as r:
+                w = await r.json()
+
+            times = w["hourly"]["time"]
+            temps = w["hourly"]["temperature_2m"]
+            probs = w["hourly"]["precipitation_probability"]
+
+            days = {}
+            for t, temp, prob in zip(times, temps, probs):
+                date_part, hour_part = t.split("T")
+                if hour_part in ("09:00", "15:00", "21:00"):
+                    days.setdefault(date_part, []).append(f"{hour_part}: {temp:+.0f}°C (осадки {prob}%)")
+
+            lines = [f"🐺 <b>Прогноз погоды для г. {name} на неделю:</b>\n"]
+            for d, entries in list(days.items())[:7]:
+                d_fmt = ".".join(reversed(d.split("-")))
+                lines.append(f"📅 <b>{d_fmt}</b>: " + " | ".join(entries))
+            return "\n".join(lines)
+    except Exception:
+        return "🐺 Не удалось узнать погоду, ветер сдул мои записи!"
+
+async def generate_ai_image(prompt: str) -> bytes | None:
+    try:
+        encoded = urllib.parse.quote(prompt)
+        img_base = "https://pollinations.ai"
+        url = f"{img_base}/prompt/{encoded}?width=768&height=768&nologo=true&safe=true"
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, timeout=30) as resp:
+                if resp.status == 200:
+                    return await resp.read()
+    except Exception:
+        return None
+    return None
+    try:
         search = VideosSearch(query, limit=8)
         res = await search.next()
         videos = res.get("result", [])
