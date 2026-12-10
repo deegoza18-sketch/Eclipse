@@ -121,6 +121,24 @@ async def init_db():
                 allow_img_gen INTEGER DEFAULT 1
             )
         """)
+                await db.execute("""
+            CREATE TABLE IF NOT EXISTS custom_rp (
+                chat_id INTEGER,
+                cmd TEXT,
+                action_text TEXT,
+                PRIMARY KEY (chat_id, cmd)
+            )
+        """)
+        for col_sql in [
+            "ALTER TABLE users ADD COLUMN bio TEXT DEFAULT 'Пока не заполнено'",
+            "ALTER TABLE users ADD COLUMN pronouns TEXT DEFAULT 'Не указаны'",
+            "ALTER TABLE users ADD COLUMN last_divorce_id INTEGER DEFAULT 0"
+        ]:
+            try:
+                await db.execute(col_sql)
+            except Exception:
+                pass
+
         await db.commit()
 
 async def get_free_emoji(db, chat_id: int) -> str:
@@ -243,3 +261,13 @@ async def clear_warns(user_id: int, chat_id: int):
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("DELETE FROM warns WHERE user_id = ? AND chat_id = ?", (user_id, chat_id))
         await db.commit()
+async def add_custom_rp(chat_id: int, cmd: str, action_text: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("INSERT OR REPLACE INTO custom_rp (chat_id, cmd, action_text) VALUES (?, ?, ?)", (chat_id, cmd.lower(), action_text))
+        await db.commit()
+
+async def get_custom_rp(chat_id: int, cmd: str) -> str | None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute("SELECT action_text FROM custom_rp WHERE chat_id = ? AND cmd = ?", (chat_id, cmd.lower()))
+        row = await cur.fetchone()
+        return row[0] if row else None
