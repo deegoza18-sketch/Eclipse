@@ -121,7 +121,7 @@ async def init_db():
                 allow_img_gen INTEGER DEFAULT 1
             )
         """)
-                await db.execute("""
+        await db.execute("""
             CREATE TABLE IF NOT EXISTS custom_rp (
                 chat_id INTEGER,
                 cmd TEXT,
